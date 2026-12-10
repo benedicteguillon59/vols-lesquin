@@ -509,6 +509,9 @@ function textePiste(p) { // « 26 » ; « 20? » = incertaine ; « - » = pas d�
   if (p === '-') return 'Piste non déterminée';
   return 'Piste ' + p.replace('?', '') + (p.slice(-1) === '?' ? ' (incertaine)' : '');
 }
+function texteBruit(db) { // niveau maximal mesuré à la station F102 au passage de l'avion
+  return '🔊 Bruit à Bouvines : ' + db + ' dB';
+}
 function ligneReel(v) {
   return h('li', { class: 'vol' }, [
     h('div', { class: 'heure', text: v.heure }),
@@ -517,7 +520,8 @@ function ligneReel(v) {
       h('span', { text: nomCompagnie(v) + (v.compagnie ? ' · code ' + v.compagnie + (v.compagnie_iata ? '/' + v.compagnie_iata : '') : '') }),
       h('span', { text: 'Indicatif ' + (v.indicatif || '—') }),
       h('span', { text: 'Avion ' + (v.avion || '—') })
-    ].concat(v.piste ? [h('span', { text: textePiste(v.piste) })] : []))
+    ].concat(v.piste ? [h('span', { text: textePiste(v.piste) })] : [])
+      .concat(v.bruit ? [h('span', { text: texteBruit(v.bruit) })] : []))
   ]);
 }
 function pisteDe(v) { // « 26? » compte comme 26 ; « - » ou vide = non déterminée
@@ -620,6 +624,7 @@ function ligneCompar(v, seuil) {
   }
   if (v.prevu) det.push(h('span', { text: 'Prévu à ' + v.prevu }));
   if (v.piste) det.push(h('span', { text: textePiste(v.piste) }));
+  if (v.bruit) det.push(h('span', { text: texteBruit(v.bruit) }));
   return h('li', { class: 'vol' }, [
     h('div', { class: 'heure' + (v.reel ? '' : ' inconnue'), text: v.reel || v.prevu }),
     h('div', { class: 'ville', text: (v.sens === 'DEP' ? 'Vers ' : 'De ') + (AEROPORTS[v.ville] || v.ville || '—').toLowerCase() }),
