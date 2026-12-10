@@ -497,16 +497,34 @@ function nuitChoisir(p) {
     .then(function (lignes) { if (plageActuelle(p) && vue.sous === 'nuit') nuitAfficher(lignes, p); })
     .catch(function () { message('nuit', 'Impossible de lire le bruit de nuit pour le moment.'); });
 }
+var MARGES = { // [typique, mini, maxi] par type d'avion, en EPNdB (base EASA des jets, édition du 12/11/2026)
+  A319: [19, 14, 22], A320: [17, 12, 21], A20N: [30, 29, 33], A321: [11, 6, 17],
+  A21N: [25, 23, 29], B737: [15, 12, 20], B738: [14, 11, 18], B38M: [26, 24, 27],
+  B735: [15, 10, 16], B734: [12, 7, 15], B733: [13, 9, 16], BCS3: [27, 25, 28],
+  BCS1: [28, 26, 30], E145: [23, 23, 24], E135: [25, 25, 26], E35L: [24, 23, 24],
+  C510: [36, 36, 36], GLF6: [28, 26, 30], E190: [15, 12, 18], E195: [14, 12, 16],
+  E170: [12, 9, 17], E75L: [12, 9, 16], E75S: [12, 9, 16], E290: [30, 30, 31],
+  E295: [29, 29, 30], C25A: [26, 26, 30], C25B: [30, 29, 30], C525: [34, 33, 35],
+  C56X: [29, 29, 31], C680: [31, 30, 33], C68A: [32, 32, 32], CL35: [28, 26, 29],
+  CL30: [28, 26, 29], CL60: [25, 24, 28], E55P: [33, 32, 34], E50P: [43, 43, 43],
+  F2TH: [19, 10, 24], FA7X: [20, 17, 23], F900: [18, 17, 20], GLEX: [22, 21, 23],
+  CRJ9: [16, 15, 18], CRJX: [15, 14, 16], CRJ7: [16, 16, 17], PC24: [20, 19, 21]
+};
+function texteMarge(type) { // marge acoustique cumulée : plus elle est grande, plus le modèle est silencieux
+  var m = MARGES[type];
+  if (!m) return '—';
+  return '≈ ' + m[0] + (m[1] === m[2] ? '' : ' (' + m[1] + ' à ' + m[2] + ')');
+}
 function nuitAfficher(lignes, p) {
   var c = document.getElementById('nuitContenu');
   c.textContent = '';
   document.getElementById('nuitInfo').textContent = 'Du ' + francais(p.du) + ' au ' + francais(p.au) + ' : ' + lignes.length + (lignes.length > 1 ? ' survols' : ' survol') + ' de Bouvines entre 22 h et 6 h.';
   if (!lignes.length) return message('nuit', 'Aucun survol de nuit mesuré sur cette période.');
-  var titres = ['Date', 'Heure', 'N° de vol', "Type d'avion", 'Immatriculation', 'Bruit', 'Bruit ambiant', 'Altitude'];
+  var titres = ['Date', 'Heure', 'N° de vol', "Type d'avion", 'Immatriculation', 'Bruit', 'Bruit ambiant', 'Altitude', 'Marge acoustique (EPNdB)'];
   var unite = function (n, u) { return n === '' ? '—' : n + ' ' + u; };
   var corps = lignes.map(function (l) {
     return h('tr', {}, [h('th', { scope: 'row', text: francais(l.date) })].concat(
-      [l.heure, l.vol, l.avion, l.immat || '-', unite(l.bruit, 'dB'), unite(l.ambiant, 'dB'), unite(l.altitude, 'm')]
+      [l.heure, l.vol, l.avion, l.immat || '-', unite(l.bruit, 'dB'), unite(l.ambiant, 'dB'), unite(l.altitude, 'm'), texteMarge(l.avion)]
         .map(function (x) { return h('td', { text: x }); })));
   });
   c.appendChild(h('div', { 'class': 'tableau' }, [h('table', {}, [
@@ -514,6 +532,7 @@ function nuitAfficher(lignes, p) {
     h('tbody', {}, corps)
   ])]));
   c.appendChild(h('div', { 'class': 'note', text: "Bruit maximal mesuré par la station F102 (mairie de Bouvines) au passage de l'avion. Ce rapprochement n'est pas un relevé officiel : un autre bruit au même moment peut fausser la mesure." }));
+  c.appendChild(h('div', { 'class': 'note', text: "Marge acoustique : de combien le modèle d'avion est sous la limite internationale lors de sa certification. Plus le chiffre est grand, plus il est silencieux. Valeur typique du modèle (et entre parenthèses la plus faible et la plus forte), pas celle de cet appareil précis. Source : base de bruit de l'EASA, novembre 2026. « — » : modèle non couvert." }));
 }
 
 function deuxColonnes(gauche, droite) {
